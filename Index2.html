@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبر معلوماتي - الأنظمة البيئية</title>
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* تخصيص الخط ليتناسب مع اللغة العربية (خط Inter يدعم العربية جيدًا) */
+        @import url('https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&display=swap');
+        :root {
+            --color-primary: #10B981; /* أخضر زمردي */
+            --color-secondary: #3B82F6; /* أزرق */
+            --color-background: #F8F8F8; /* خلفية فاتحة */
+        }
+        body {
+            font-family: 'Almarai', 'Inter', sans-serif;
+            background-color: var(--color-background);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            width: 95%;
+        }
+        .quiz-card {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-radius: 1.5rem;
+            background-color: white;
+            padding: 1.5rem;
+        }
+        .option-button {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-button:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); /* ظل أخضر جديد */
+        }
+        /* تصميم زر التلميح - أيقونة المصباح */
+        .hint-button-icon {
+            filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.1));
+        }
+        
+        @media (min-width: 640px) {
+            .quiz-card {
+                padding: 2.5rem;
+            }
+        }
+
+        /* -------------------------------------- */
+        /* CSS Animation for Correct/Incorrect Feedback */
+        /* -------------------------------------- */
+        
+        /* تأثير اهتزاز خفيف للنجاح (للأعلى والأسفل) */
+        @keyframes correct-wiggle {
+            0%, 100% { transform: translateY(0); }
+            25% { transform: translateY(-5px) scale(1.02); }
+            75% { transform: translateY(3px); }
+        }
+
+        /* تأثير اهتزاز أفقي للخطأ (لليسار واليمين) */
+        @keyframes incorrect-shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        .correct-animation {
+            animation: correct-wiggle 0.4s ease-in-out;
+        }
+
+        .incorrect-animation {
+            animation: incorrect-shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4">
+
+    <div id="quiz-container" class="container">
+        
+        <!-- رأس اللعبة والعنوان الجديد -->
+        <header class="text-center mb-6">
+            <h1 class="text-4xl font-extrabold text-gray-800 mb-2">اختبر معلوماتي</h1>
+            <h2 class="text-2xl font-bold text-green-600 mb-2">مرحباً بك في اختبار العلوم</h2>
+            <p class="text-lg text-gray-500">اختبر معلوماتك في وحدة الأنظمة البيئية ومواردها (سادس ابتدائي)</p>
+            <p class="text-sm font-semibold text-gray-600 mt-1">عمل الطالبة / شذى الغامدي</p>
+        </header>
+
+        <!-- بطاقة اللعب الرئيسية -->
+        <div id="game-card" class="quiz-card">
+
+            <!-- مؤشر التقدم والنتيجة -->
+            <div class="flex justify-between items-center mb-6 border-b pb-4 border-gray-200">
+                <div class="text-xl font-bold text-green-700">
+                    النتيجة: <span id="score-display">0</span>
+                </div>
+                <div class="text-xl font-bold text-gray-600">
+                    السؤال: <span id="question-number-display">0</span> / 10
+                </div>
+            </div>
+
+            <!-- منطقة عرض السؤال -->
+            <div id="question-area" class="min-h-32 mb-8">
+                <p id="question-text" class="text-2xl font-semibold text-gray-800 leading-relaxed">اضغط "بدء الاختبار" للبدء!</p>
+            </div>
+
+            <!-- منطقة الخيارات -->
+            <div id="options-area" class="space-y-4 mb-8">
+                <!-- هنا ستظهر أزرار الخيارات -->
+            </div>
+
+            <!-- منطقة التلميح والأزرار الإضافية -->
+            <div id="controls-area" class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                
+                <!-- زر التلميح -->
+                <button id="hint-button" onclick="showHint()" class="flex items-center justify-center w-full sm:w-auto px-6 py-3 bg-yellow-400 text-yellow-900 font-bold rounded-xl hover:bg-yellow-500 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-lg shadow-md hint-button-icon" disabled>
+                    <!-- أيقونة مصباح (من Lucide Icons) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 ml-2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M5 12h2"/><path d="M17 12h2"/><path d="M12 22v-2"/><path d="M4.2 16.2 5.6 14.8"/><path d="M18.4 14.8 19.8 16.2"/></svg>
+                    تلميح (مرة واحدة)
+                </button>
+                
+                <!-- زر التحكم الرئيسي (بدء / التالي / إنهاء) -->
+                <button id="main-button" onclick="startGame()" class="w-full sm:w-auto px-8 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-colors duration-200 text-xl shadow-lg">
+                    بدء الاختبار
+                </button>
+            </div>
+
+            <!-- شريط رسالة التلميح أو الخطأ -->
+            <div id="message-bar" class="mt-6 p-4 bg-blue-100 border border-blue-300 text-blue-800 rounded-lg hidden">
+                <p id="message-text" class="text-center"></p>
+            </div>
+
+        </div>
+        <!-- نهاية بطاقة اللعب -->
+
+        <!-- منطقة النتائج (تظهر في النهاية) -->
+        <div id="results-area" class="quiz-card mt-6 hidden text-center">
+            <h2 class="text-3xl font-extrabold text-green-700 mb-4">انتهى الاختبار!</h2>
+            <p class="text-xl text-gray-700 mb-6">لقد حققت نتيجة نهائية:</p>
+            <div class="text-5xl font-black text-green-600 mb-8">
+                <span id="final-score">0</span> / 10
+            </div>
+            <p id="result-message" class="text-2xl font-semibold mb-6"></p>
+            <button onclick="window.location.reload()" class="px-8 py-3 bg-green-500 text-white font-bold rounded-xl hover:bg-green-600 transition-colors duration-200 text-xl shadow-lg">
+                ابدأ اختباراً جديداً
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // مصفوفة الأسئلة (الوحدة الثالثة: الأنظمة البيئية ومواردها - 10 أسئلة)
+        const questions = [
+            // درس التربة
+            {
+                text: "ما هي طبقة التربة التي تحتوي على معظم الدبال والمواد العضوية اللازمة لنمو النباتات؟",
+                options: ["أفق C (الصخر الأصلي المتفتت)", "أفق B (التربة التحتية)", "أفق A (التربة السطحية)", "الصخر الأصلي الصلب"],
+                answer: "أفق A (التربة السطحية)",
+                hint: "إنها الطبقة العليا والداكنة اللون في قطاع التربة.",
+                source: "التربة"
+            },
+            {
+                text: "يُعد خليط الرمل والطمي والطين الذي يوفر توازناً مثالياً للماء والهواء للزراعة هو:",
+                options: ["التربة الرملية", "التربة الطينية (الصلصالية)", "التربة الطفالية (اللومي)", "تربة الحصى"],
+                answer: "التربة الطفالية (اللومي)",
+                hint: "يحتوي هذا النوع على أفضل خصائص من باقي الأنواع للزراعة.",
+                source: "أنواع التربة"
+            },
+            // درس الأنظمة البيئية
+            {
+                text: "ما الذي يصف العلاقة التي يستفيد فيها كائن حي ويتضرر الآخر، مثل الفطر على شجرة حية؟",
+                options: ["التعايش", "التقايض", "التنافس", "التطفل"],
+                answer: "التطفل",
+                hint: "يتغذى الكائن المتطفل على حساب الكائن المضيف.",
+                source: "العلاقات في الأنظمة البيئية"
+            },
+            {
+                text: "ماذا تسمى المخلوقات الحية التي تتغذى على بقايا المخلوقات الميتة والمواد العضوية لتحللها وإعادتها للتربة؟",
+                options: ["المنتجات", "المستهلكات الأولية", "المحللات", "المفترسات"],
+                answer: "المحللات",
+                hint: "هي كائنات حية دقيقة مثل البكتيريا والفطريات.",
+                source: "سلسلة الغذاء"
+            },
+            // درس الدورات في الطبيعة
+            {
+                text: "ما هي العملية التي يتم فيها تحويل الماء السائل إلى بخار ماء (غاز) بفعل حرارة الشمس؟",
+                options: ["الهطول", "التكثف", "الجريان السطحي", "التبخر"],
+                answer: "التبخر",
+                hint: "هذه العملية هي بداية دورة الماء في الطبيعة.",
+                source: "دورة الماء"
+            },
+            {
+                text: "كيف يعود الكربون إلى الغلاف الجوي من خلال المخلوقات الحية؟",
+                options: ["التركيب الضوئي", "التكثف", "التنفس", "الهطول"],
+                answer: "التنفس",
+                hint: "تطلق المخلوقات الحية غازاً يحتوي على الكربون عند تنفسها.",
+                source: "دورة الكربون"
+            },
+            // درس الموارد الطبيعية وحمايتها
+            {
+                text: "أي من الموارد التالية يُعد مورداً طبيعياً غير متجدد؟",
+                options: ["الماء", "ضوء الشمس", "الفحم الحجري", "الرياح"],
+                answer: "الفحم الحجري",
+                hint: "يستغرق تكونه ملايين السنين، ويستهلك بمعدل أسرع من تكوّنه.",
+                source: "الموارد الطبيعية"
+            },
+            {
+                text: "الزراعة على شكل مَدرجات (تراسات) في المناطق الجبلية تهدف بشكل أساسي إلى:",
+                options: ["زيادة التلوث", "تسهيل الرياح", "تقليل انجراف التربة", "زيادة التبخر"],
+                answer: "تقليل انجراف التربة",
+                hint: "هي طريقة لحفظ التربة من الانجراف بفعل الماء على المنحدرات.",
+                source: "حماية الموارد"
+            },
+            // أسئلة مدمجة إضافية
+            {
+                text: "في السلسلة الغذائية، تُعتبر النباتات مخلوقات حية ____________ لأنها تنتج غذائها بنفسها.",
+                options: ["مستهلكة", "محللة", "منتجة", "قارتة"],
+                answer: "منتجة",
+                hint: "تستخدم هذه الكائنات ضوء الشمس لتصنع غذائها.",
+                source: "سلاسل الغذاء"
+            },
+            {
+                text: "ما هو أفضل وصف لمصطلح 'النظام البيئي'؟",
+                options: ["المخلوقات الحية فقط في منطقة ما.", "المكونات غير الحية فقط في منطقة ما.", "المخلوقات الحية و المكونات غير الحية التي تتفاعل معاً في منطقة معينة.", "مجموعة من المخلوقات من النوع نفسه تعيش معاً."],
+                answer: "المخلوقات الحية و المكونات غير الحية التي تتفاعل معاً في منطقة معينة.",
+                hint: "النظام البيئي يشمل العناصر الحيوية واللا حيوية.",
+                source: "تعريف النظام البيئي"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hintUsed = false;
+        let gameStarted = false;
+
+        const totalQuestions = questions.length; // تم تحديث العدد إلى 10
+
+        const quizContainer = document.getElementById('quiz-container');
+        const questionText = document.getElementById('question-text');
+        const optionsArea = document.getElementById('options-area');
+        const scoreDisplay = document.getElementById('score-display');
+        const questionNumberDisplay = document.getElementById('question-number-display');
+        const mainButton = document.getElementById('main-button');
+        const hintButton = document.getElementById('hint-button');
+        const messageBar = document.getElementById('message-bar');
+        const messageText = document.getElementById('message-text');
+        const resultsArea = document.getElementById('results-area');
+        const gameCard = document.getElementById('game-card');
+        const finalScore = document.getElementById('final-score');
+        const resultMessage = document.getElementById('result-message');
+
+        // تحديث عدد الأسئلة الكلي في الواجهة
+        document.querySelector('#quiz-container .flex div:last-child span').textContent = totalQuestions;
+
+        function startGame() {
+            if (!gameStarted) {
+                gameStarted = true;
+                currentQuestionIndex = 0;
+                score = 0;
+                gameCard.classList.remove('hidden');
+                resultsArea.classList.add('hidden');
+                mainButton.textContent = "السؤال التالي";
+                mainButton.disabled = true; // يتم التفعيل بعد اختيار الإجابة
+                messageBar.classList.add('hidden');
+            } else {
+                currentQuestionIndex++;
+                mainButton.disabled = true;
+            }
+            
+            if (currentQuestionIndex < totalQuestions) {
+                displayQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function displayQuestion() {
+            const q = questions[currentQuestionIndex];
+            optionsArea.innerHTML = '';
+            hintUsed = false;
+            
+            questionText.textContent = q.text;
+            questionNumberDisplay.textContent = currentQuestionIndex + 1;
+            scoreDisplay.textContent = score;
+            
+            // تهيئة زر التلميح
+            hintButton.disabled = false;
+            hintButton.classList.remove('bg-gray-400', 'text-gray-800');
+            hintButton.classList.add('bg-yellow-400', 'text-yellow-900');
+            messageBar.classList.add('hidden');
+
+            q.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add(
+                    'option-button', 'w-full', 'p-4', 'border-2', 'border-green-300', 'bg-green-50', 'text-gray-800', 
+                    'font-medium', 'rounded-xl', 'text-lg', 'text-right', 'transition-colors', 'duration-200',
+                    'hover:bg-green-200', 'focus:outline-none', 'focus:ring-4', 'focus:ring-green-500'
+                );
+                button.onclick = () => checkAnswer(button, option, q.answer);
+                optionsArea.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedButton, selectedOption, correctAnswer) {
+            // تعطيل جميع الأزرار بعد الاختيار
+            Array.from(optionsArea.children).forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('disabled');
+                btn.classList.remove('hover:bg-green-200');
+            });
+
+            hintButton.disabled = true; // تعطيل التلميح بعد الإجابة
+            mainButton.disabled = false; // تفعيل زر 'التالي'
+
+            if (selectedOption === correctAnswer) {
+                score++;
+                // التعديل هنا: استخدام لون أغمق (bg-green-700) لضمان وضوح النص الأبيض وإضافة ظل
+                selectedButton.classList.remove('bg-green-50', 'border-green-300', 'text-gray-800'); 
+                selectedButton.classList.add('bg-green-700', 'text-white', 'border-green-800', 'correct-animation', 'shadow-xl');
+                showMessage("أحسنت! إجابة صحيحة. استمر في التركيز.", 'success');
+            } else {
+                selectedButton.classList.add('bg-red-500', 'text-white', 'border-red-600', 'incorrect-animation'); // تطبيق الحركة
+                
+                // تحديد الإجابة الصحيحة باللون الأخضر الفاتح
+                Array.from(optionsArea.children).find(btn => btn.textContent === correctAnswer)
+                    .classList.add('bg-green-300', 'text-gray-900', 'border-green-500', 'font-bold');
+
+                showMessage(`للأسف، إجابة خاطئة. الإجابة الصحيحة هي: ${correctAnswer}`, 'error');
+            }
+            
+            scoreDisplay.textContent = score;
+            updateMainButtonText();
+        }
+
+        function showHint() {
+            if (hintUsed) return;
+
+            hintUsed = true;
+            hintButton.disabled = true;
+            hintButton.classList.remove('bg-yellow-400', 'text-yellow-900');
+            hintButton.classList.add('bg-gray-400', 'text-gray-800');
+
+            const hint = questions[currentQuestionIndex].hint;
+            showMessage(`💡 تلميح: ${hint}`, 'info');
+        }
+
+        function showMessage(text, type) {
+            messageText.textContent = text;
+            messageBar.classList.remove('hidden', 'bg-red-100', 'bg-green-100', 'bg-blue-100', 'border-red-300', 'border-green-300', 'border-blue-300', 'text-red-800', 'text-green-800', 'text-blue-800');
+            
+            if (type === 'success') {
+                messageBar.classList.add('bg-green-100', 'border-green-300', 'text-green-800');
+            } else if (type === 'error') {
+                messageBar.classList.add('bg-red-100', 'border-red-300', 'text-red-800');
+            } else if (type === 'info') {
+                messageBar.classList.add('bg-blue-100', 'border-blue-300', 'text-blue-800');
+            }
+        }
+
+        function updateMainButtonText() {
+            if (currentQuestionIndex === totalQuestions - 1) {
+                mainButton.textContent = "إنهاء الاختبار ومشاهدة النتيجة";
+            } else {
+                mainButton.textContent = "السؤال التالي";
+            }
+        }
+
+        function showResult() {
+            gameCard.classList.add('hidden');
+            resultsArea.classList.remove('hidden');
+            finalScore.textContent = score;
+            
+            let message = "";
+            const total = totalQuestions;
+            if (score === total) {
+                message = "مذهل! أداء مثالي. أنتِ بطلة الأنظمة البيئية ومواردها!";
+                resultMessage.classList.add('text-green-600');
+                resultMessage.classList.remove('text-orange-600', 'text-red-600');
+            } else if (score >= total * 0.7) {
+                message = "رائع! حصلتِ على نتيجة ممتازة. بعض المراجعة البسيطة ستجعلك تحصلين على العلامة الكاملة.";
+                resultMessage.classList.add('text-orange-600');
+                resultMessage.classList.remove('text-green-600', 'text-red-600');
+            } else {
+                message = "نتيجة جيدة! تحتاجين لمراجعة معمقة لوحدة الأنظمة البيئية ومواردها. لا تيأسي، المحاولة القادمة ستكون أفضل!";
+                resultMessage.classList.add('text-red-600');
+                resultMessage.classList.remove('text-green-600', 'text-orange-600');
+            }
+            resultMessage.textContent = message;
+        }
+
+        // تهيئة البدء (إظهار الشاشة الافتتاحية)
+        document.addEventListener('DOMContentLoaded', () => {
+            // سؤال/العدد الكلي للأسئلة
+            questionNumberDisplay.textContent = "0";
+            document.querySelector('#quiz-container .flex div:last-child span').textContent = totalQuestions;
+            
+            questionText.textContent = "اختبار شامل لوحدة الأنظمة البيئية ومواردها. استعد جيداً! اضغط 'بدء الاختبار' للبدء.";
+            optionsArea.innerHTML = '';
+            mainButton.disabled = false;
+            hintButton.disabled = true;
+            resultsArea.classList.add('hidden');
+            gameCard.classList.remove('hidden');
+        });
+
+    </script>
+</body>
+</html>
